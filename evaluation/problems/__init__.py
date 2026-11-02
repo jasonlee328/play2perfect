@@ -4,7 +4,7 @@ A `Problem` is the triple `(insertion_object, receptive_object, insert_poses)`
 that fully specifies a precise-assembly env configuration. Each sub-package
 (`peg`, `fabrica`, `furniture_bench`) registers its problems into
 `PROBLEM_REGISTRY` on import; importing `evaluation.problems` triggers all of
-them. The registry is then filtered down to the four problems released here
+them. The registry is then filtered down to the problems released here
 (see `_RELEASED_PROBLEMS` at the bottom of this file).
 """
 
@@ -173,11 +173,13 @@ from . import fabrica           # noqa: E402, F401
 from . import furniture_bench   # noqa: E402, F401
 from . import fmb               # noqa: E402, F401
 from . import contactbench      # noqa: E402, F401
+from . import plug_fork         # noqa: E402, F401
 
 
 # The data-driven registration above populates PROBLEM_REGISTRY with every
-# problem variant the shipped assets support. This release exposes only the four
-# assembly tasks from the paper, under their public (branded) names. We keep the
+# problem variant the shipped assets support. This release exposes the four
+# assembly tasks from the paper plus two everyday-object insertions, under their
+# public (branded) names. We keep the
 # internal registration logic intact and remap the four kept entries here.
 import dataclasses as _dc  # noqa: E402
 
@@ -192,6 +194,9 @@ _RELEASED_PROBLEMS = {
     **{f"fmb_{s}": f"fmb.{s}.tol0p5mm" for s in ("ellipse", "star", "arch", "hexagon", "rrect", "circle")},
     # ContactBench 1.0 problems (FoundationTouch tools/contactbench), registered only if their assets exist.
     **{k.split(".", 1)[1]: k for k in PROBLEM_REGISTRY if k.startswith("contactbench.")},
+    # Everyday objects at real-world scale.
+    "fork_insertion": "fork.tol1mm",
+    "plug_insertion": "plug.tol0p5mm",
 }
 
 _missing = [k for k in _RELEASED_PROBLEMS.values() if k not in PROBLEM_REGISTRY]
