@@ -133,6 +133,14 @@ class HandSkinSensor:
         self.body = torch.tensor(np.concatenate(body), dtype=torch.long, device=self.device)
         self.taxel = torch.tensor(np.concatenate(taxel), dtype=torch.long, device=self.device)
         self.n_tax = len(HAND_LINKS) * g * g
+        # A4 pooled wrench (tactile.wrench): per-link net force / torque from the same rays, in the link frame
+        self.want_wrench = bool(getattr(tactile_cfg, "wrench", False))
+        if self.want_wrench: raise NotImplementedError("tactile.wrench not ported to this branch (cube joint_ft only)")
+        nl = len(HAND_LINKS)
+        self._rays_per_link = torch.bincount(self.body, minlength=nl).clamp_min(1).float()
+        centre = torch.zeros(nl, 3, device=self.device).index_add_(0, self.body, self.starts)
+        self._lever_cm = (self.starts - (centre / self._rays_per_link.unsqueeze(-1))[self.body]) * 100.0
+        self.last_wrench = None
         self.body_ids = [env.robot.find_bodies(_ALIASES.get(n, (n,))[0])[0][0] for n in HAND_LINKS]
         self.max_dist = skin + 3e-3  # a body can also sink a little into the collision surface
         self.targets = [env.object] + (list(getattr(env, "distractors", ())) if tactile_cfg.whole_hand_distractors
@@ -156,6 +164,7 @@ class HandSkinSensor:
         result = torch.zeros(env.num_envs, self.n_tax, device=self.device)
         for g, ids in enumerate(self.asset_env_ids):
             self._compute_group(ids, g, link, R_wl, result)
+        self.last_wrench = None
         return _deform_quantize(result) / 255.0
 
     def _compute_group(self, ids, g, link, R_wl, result) -> None:

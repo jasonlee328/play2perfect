@@ -170,6 +170,16 @@ class TactileSensor:
         self.finger = torch.cat(finger)   # (R,) finger index of each ray
         self.taxel = torch.cat(taxel)     # (R,) flat taxel index of each ray
         self.counts = torch.bincount(self.taxel, minlength=len(FINGERS) * res * res).clamp_min(1).float()
+        self.ray_counts = torch.bincount(self.taxel, minlength=len(FINGERS) * res * res).float()  # 0 = off-pad
+        # A4 pooled wrench (tactile.wrench): per-pad net force / torque from the same rays, in the DP body frame
+        self.want_wrench = bool(getattr(tactile_cfg, "wrench", False))
+        if self.want_wrench: raise NotImplementedError("tactile.wrench not ported to this branch (cube joint_ft only)")
+        self.finger_l = self.finger.long()
+        self._rays_per_pad = torch.bincount(self.finger_l, minlength=len(FINGERS)).clamp_min(1).float()
+        centre = torch.zeros(len(FINGERS), 3, device=self.device).index_add_(0, self.finger_l, self.starts)
+        centre = centre / self._rays_per_pad.unsqueeze(-1)
+        self._lever_cm = (self.starts - centre[self.finger_l]) * 100.0
+        self.last_wrench = None
         # Rays per raycast_mesh call, to bound temporaries at large num_envs.
         self.envs_per_chunk = max(1, int(tactile_cfg.max_rays_per_chunk) // len(self.starts))
         print(f"[tactile] {len(FINGERS)} pads x {res}x{res} taxels, {len(self.starts)} rays/env, "
@@ -210,6 +220,7 @@ class TactileSensor:
                 depth = torch.where(torch.isfinite(dist) & torch.isfinite(dist2), dist, torch.zeros_like(dist))
                 taxels = torch.zeros(len(depth), len(self.counts), device=self.device).index_add_(1, self.taxel, depth)
                 result[c] = taxels / self.counts
+        self.last_wrench = None
         return result
 
 
