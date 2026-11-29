@@ -362,6 +362,21 @@ class CardTask:
         else:
             end_ok = in_holder & deck_ok & clear & stopped & self.rel_inside & held
         self.final_count = torch.where(end_ok, self.final_count + 1, torch.zeros_like(self.final_count))
+        # CARD_SUBLOG=<file.npz> (A10 diag, logging only): per-step success sub-checks of every env
+        _sl = __import__("os").environ.get("CARD_SUBLOG")
+        if _sl:
+            if not hasattr(self, "_sublog"):
+                self._sublog = {}
+            _r = dict(step=st, zlow_floor_mm=(zlow - FLOOR_Z) * 1000, in_slot=self._in_slot(bot), lean_d=lean_d,
+                      gap_mm=gap * 1000, speed=speed, released=self.released, f_rob_scene=f_rob_scene,
+                      clear_dist=(b - self.rel_palm).norm(dim=-1), clear=clear, stopped=stopped, deck_ok=deck_ok,
+                      deck_moved_mm=deck_moved * 1000, deck_rot=deck_rot, in_holder=in_holder, held=held,
+                      rel_inside=self.rel_inside, end_ok=end_ok, final_count=self.final_count)
+            for _k, _v in _r.items():
+                self._sublog.setdefault(_k, []).append(_v.detach().float().cpu().numpy().copy())
+            if len(self._sublog["step"]) % 200 == 0:
+                import numpy as _np
+                _np.savez_compressed(_sl, **{_k: _np.stack(_v) for _k, _v in self._sublog.items()})
         self.success = self.final_count >= c.card_final_steps
 
         # early-fail conditions (used for termination when card_terminate_on_fail)
