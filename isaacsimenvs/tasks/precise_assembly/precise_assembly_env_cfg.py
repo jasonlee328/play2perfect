@@ -270,6 +270,10 @@ class PreciseAssemblyCfg:
     # Eval: pick bank entry (start_state_offset + env_id) % bank size instead of a random one, so trial i always
     # starts from the same state.
     start_state_sequential: bool = False
+    # A31 widened layout: place the bank's peg in the robot (env) frame (bank hole_pos + peg_pos_h, bank hole yaw 0),
+    # so the fixture can move / yaw (hole_x/y_range, hole_yaw_range_deg) while the bank's hand + in-hand key stay valid.
+    # Skips the bank-vs-env hole check.
+    start_state_robot_frame: bool = False
     start_state_offset: int = 0
 
     # Object / distractor rigid bodies: PhysX position iterations (4 = unchanged) and, when not None, the collision

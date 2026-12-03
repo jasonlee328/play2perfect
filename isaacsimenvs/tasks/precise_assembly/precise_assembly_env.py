@@ -883,7 +883,10 @@ class PreciseAssemblyEnv(PlayEnv):
                 else:
                     j = torch.randint(0, pool.numel(), (sel.numel(),), device=self.device)
                 k[sel] = pool[j]
-        if self._start_bank_hole_pos is not None:
+        robot_frame = bool(getattr(self.cfg.precise_assembly, "start_state_robot_frame", False))
+        if robot_frame and self._start_bank_hole_pos is None:
+            raise RuntimeError("start_state_robot_frame needs a bank with hole_pos")
+        if self._start_bank_hole_pos is not None and not robot_frame:
             err = (self._start_bank_hole_pos[k] - self.hole_pos[env_ids]).norm(dim=-1).max().item()
             if err > 0.005:
                 raise RuntimeError(f"start-state bank was recorded with the hole {err * 1000:.1f} mm away from "
@@ -893,11 +896,16 @@ class PreciseAssemblyEnv(PlayEnv):
         self._cur_targets[env_ids] = b["cur_targets"][k].float()
         self._prev_targets[env_ids] = b["prev_targets"][k].float()
 
-        hole_q = self.hole_quat_wxyz[env_ids]
-        pos = self.hole_pos[env_ids] + quat_apply(hole_q, b["peg_pos_h"][k].float())
-        quat = quat_mul(hole_q, b["peg_quat_h"][k].float())
-        vel = torch.cat([quat_apply(hole_q, b["peg_linvel_h"][k].float()),
-                         quat_apply(hole_q, b["peg_angvel_h"][k].float())], dim=-1)
+        if robot_frame:
+            pos = self._start_bank_hole_pos[k] + b["peg_pos_h"][k].float()
+            quat = b["peg_quat_h"][k].float()
+            vel = torch.cat([b["peg_linvel_h"][k].float(), b["peg_angvel_h"][k].float()], dim=-1)
+        else:
+            hole_q = self.hole_quat_wxyz[env_ids]
+            pos = self.hole_pos[env_ids] + quat_apply(hole_q, b["peg_pos_h"][k].float())
+            quat = quat_mul(hole_q, b["peg_quat_h"][k].float())
+            vel = torch.cat([quat_apply(hole_q, b["peg_linvel_h"][k].float()),
+                             quat_apply(hole_q, b["peg_angvel_h"][k].float())], dim=-1)
         self.object.write_root_pose_to_sim(torch.cat([pos + self.scene.env_origins[env_ids], quat], -1), env_ids=env_ids)
         self.object.write_root_velocity_to_sim(vel, env_ids=env_ids)
 
