@@ -486,6 +486,12 @@ class PreciseAssemblyEnv(PlayEnv):
             hole_quat = torch.tensor(
                 [1.0, 0.0, 0.0, 0.0], device=self.device, dtype=torch.float32
             ).unsqueeze(0).expand(n, -1).contiguous()
+        if (pih_cfg.start_state_file and getattr(pih_cfg, "start_state_hole_from_bank", False)
+                and self._joint_hole_np is None):
+            k = self._sample_start_bank(env_ids)
+            self._bank_k[env_ids] = k
+            self.hole_pos[env_ids] = self._start_bank_hole_pos[k]
+            hole_quat = self._start_bank["hole_quat"][k].float()
         self.hole_quat_wxyz[env_ids] = hole_quat
         hole_pose = torch.cat([self.hole_pos[env_ids] + env_origins, hole_quat], dim=-1)
         self.hole.write_root_pose_to_sim(hole_pose, env_ids=env_ids)
@@ -729,8 +735,24 @@ class PreciseAssemblyEnv(PlayEnv):
         # (z - init_z > 0.10, which gates the keypoint reward) would need ~20 cm above the bin. Measure from here.
         self._object_init_z[env_ids] = w[:, 2] - self.scene.env_origins[env_ids, 2]
 
+    def _sample_start_bank(self, env_ids: torch.Tensor) -> torch.Tensor:
+        """Load the bank if needed and pick entries for env_ids (random or sequential)."""
+        self._load_start_bank()
+        n_bank = self._start_bank["successes"].numel()
+        if self.cfg.precise_assembly.start_state_sequential:
+            return (int(self.cfg.precise_assembly.start_state_offset) + env_ids.long()) % n_bank
+        return torch.randint(0, n_bank, (env_ids.numel(),), device=self.device)
+
     def _apply_start_states(self, env_ids: torch.Tensor) -> None:
         """Overwrite robot + peg state with random entries of the start-state bank."""
+        self._load_start_bank()
+        if getattr(self.cfg.precise_assembly, "start_state_hole_from_bank", False) and self._joint_hole_np is None:
+            k = self._bank_k[env_ids]   # same entries as the hole pose set in _reset_idx
+        else:
+            k = self._sample_start_bank(env_ids)
+        self._write_start_states(env_ids, k)
+
+    def _load_start_bank(self) -> None:
         if not hasattr(self, "_start_bank"):
             import numpy as np
 
@@ -747,12 +769,14 @@ class PreciseAssemblyEnv(PlayEnv):
             if self._start_bank_hole_pos is None:
                 print("[PreciseAssemblyEnv] start-state bank has no hole_pos; can't check the hole "
                       "layout matches (use the layout it was recorded on)", flush=True)
+            if "hole_quat" in d.files:
+                self._start_bank["hole_quat"] = torch.as_tensor(d["hole_quat"], device=self.device)
+            elif getattr(self.cfg.precise_assembly, "start_state_hole_from_bank", False):
+                raise RuntimeError("start_state_hole_from_bank needs hole_quat in the bank")
+            self._bank_k = torch.zeros(self.num_envs, dtype=torch.long, device=self.device)
+
+    def _write_start_states(self, env_ids: torch.Tensor, k: torch.Tensor) -> None:
         b = self._start_bank
-        n = env_ids.numel()
-        if self.cfg.precise_assembly.start_state_sequential:
-            k = (int(self.cfg.precise_assembly.start_state_offset) + env_ids.long()) % b["successes"].numel()
-        else:
-            k = torch.randint(0, b["successes"].numel(), (n,), device=self.device)
         if self._start_bank_hole_pos is not None:
             err = (self._start_bank_hole_pos[k] - self.hole_pos[env_ids]).norm(dim=-1).max().item()
             if err > 0.005:

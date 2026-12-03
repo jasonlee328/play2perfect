@@ -155,6 +155,9 @@ class PreciseAssemblyCfg:
     # starts from the same state.
     start_state_sequential: bool = False
     start_state_offset: int = 0
+    # Non-jointed fixtures: each reset takes the hole pose (pos + quat) from the sampled bank entry, so a bank
+    # recorded over a randomized layout restores its own layout. Needs hole_quat in the bank.
+    start_state_hole_from_bank: bool = False
 
     # Object / distractor rigid bodies: PhysX position iterations (4 = unchanged) and, when not None, the collision
     # rest offset (m, may be negative) of the object, distractor and receptive shapes (None: play scene_utils
