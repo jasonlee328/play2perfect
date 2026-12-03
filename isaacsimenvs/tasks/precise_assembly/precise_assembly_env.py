@@ -488,7 +488,10 @@ class PreciseAssemblyEnv(PlayEnv):
             self._load_start_bank()
             ins = ~is_random_goal
             nb = self._start_bank["successes"].numel()
-            k_all = torch.randint(0, nb, (n,), device=self.device)
+            if pih_cfg.start_state_sequential:
+                k_all = (int(pih_cfg.start_state_offset) + env_ids.long()) % nb
+            else:
+                k_all = torch.randint(0, nb, (n,), device=self.device)
             if not hasattr(self, "_bank_pending_k"):
                 self._bank_pending_k = torch.zeros(self.num_envs, dtype=torch.long, device=self.device)
             self._bank_pending_k[env_ids] = k_all
