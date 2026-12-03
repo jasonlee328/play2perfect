@@ -482,7 +482,22 @@ class PreciseAssemblyEnv(PlayEnv):
             self.hole_pos[rg_ids, 2] = -1.0
 
         yaw_range_deg = float(pih_cfg.hole_yaw_range_deg)
-        if self._joint_hole_np is not None:
+        bank_yaw = None
+        if (bool(getattr(pih_cfg, "start_state_hole_per_entry", False)) and pih_cfg.start_state_file
+                and self._joint_hole_np is None):
+            self._load_start_bank()
+            ins = ~is_random_goal
+            nb = self._start_bank["successes"].numel()
+            k_all = torch.randint(0, nb, (n,), device=self.device)
+            if not hasattr(self, "_bank_pending_k"):
+                self._bank_pending_k = torch.zeros(self.num_envs, dtype=torch.long, device=self.device)
+            self._bank_pending_k[env_ids] = k_all
+            self.hole_pos[env_ids[ins], 0:2] = self._start_bank_hole_pos[k_all[ins], 0:2]
+            bank_yaw = self._start_bank_hole_yaw[k_all]
+        if bank_yaw is not None:
+            z_axis = torch.tensor([0.0, 0.0, 1.0], device=self.device, dtype=torch.float32).expand(n, -1)
+            hole_quat = quat_from_angle_axis(bank_yaw, z_axis)
+        elif self._joint_hole_np is not None:
             z_axis = torch.tensor([0.0, 0.0, 1.0], device=self.device, dtype=torch.float32).expand(n, -1)
             hole_quat = quat_from_angle_axis(self._joint_hole_yaw_t[env_ids], z_axis)
         elif yaw_range_deg > 0.0:
@@ -746,27 +761,38 @@ class PreciseAssemblyEnv(PlayEnv):
         # (z - init_z > 0.10, which gates the keypoint reward) would need ~20 cm above the bin. Measure from here.
         self._object_init_z[env_ids] = w[:, 2] - self.scene.env_origins[env_ids, 2]
 
+    def _load_start_bank(self) -> None:
+        if hasattr(self, "_start_bank"):
+            return
+        import numpy as np
+
+        d = np.load(self.cfg.precise_assembly.start_state_file)
+        self._start_bank = {k: torch.as_tensor(d[k], device=self.device)
+                            for k in ("joint_pos", "joint_vel", "cur_targets", "prev_targets",
+                                      "peg_pos_h", "peg_quat_h", "peg_linvel_h", "peg_angvel_h",
+                                      "successes", "lifted", "object_init_z")}
+        print(f"[PreciseAssemblyEnv] start states: {len(d['successes'])} from "
+              f"{self.cfg.precise_assembly.start_state_file}", flush=True)
+        self._start_bank_hole_pos = (torch.as_tensor(d["hole_pos"], device=self.device).float()
+                                     if "hole_pos" in d.files else None)
+        self._start_bank_hole_yaw = (torch.as_tensor(d["hole_yaw"], device=self.device).float()
+                                     if "hole_yaw" in d.files else None)
+        if bool(getattr(self.cfg.precise_assembly, "start_state_hole_per_entry", False)) and (
+                self._start_bank_hole_pos is None or self._start_bank_hole_yaw is None):
+            raise RuntimeError("start_state_hole_per_entry needs a bank with hole_pos and hole_yaw")
+        if self._start_bank_hole_pos is None:
+            print("[PreciseAssemblyEnv] start-state bank has no hole_pos; can't check the hole "
+                  "layout matches (use the layout it was recorded on)", flush=True)
+
     def _apply_start_states(self, env_ids: torch.Tensor) -> None:
         """Overwrite robot + peg state with random entries of the start-state bank."""
-        if not hasattr(self, "_start_bank"):
-            import numpy as np
-
-            d = np.load(self.cfg.precise_assembly.start_state_file)
-            self._start_bank = {k: torch.as_tensor(d[k], device=self.device)
-                                for k in ("joint_pos", "joint_vel", "cur_targets", "prev_targets",
-                                          "peg_pos_h", "peg_quat_h", "peg_linvel_h", "peg_angvel_h",
-                                          "successes", "lifted", "object_init_z")}
-            print(f"[PreciseAssemblyEnv] start states: {len(d['successes'])} from "
-                  f"{self.cfg.precise_assembly.start_state_file}", flush=True)
-            # Robot joints are absolute, so the bank only fits the hole layout it was recorded on.
-            self._start_bank_hole_pos = (torch.as_tensor(d["hole_pos"], device=self.device).float()
-                                         if "hole_pos" in d.files else None)
-            if self._start_bank_hole_pos is None:
-                print("[PreciseAssemblyEnv] start-state bank has no hole_pos; can't check the hole "
-                      "layout matches (use the layout it was recorded on)", flush=True)
+        self._load_start_bank()
+        per_entry = bool(getattr(self.cfg.precise_assembly, "start_state_hole_per_entry", False))
         b = self._start_bank
         n = env_ids.numel()
-        if self.cfg.precise_assembly.start_state_sequential:
+        if per_entry and hasattr(self, "_bank_pending_k"):
+            k = self._bank_pending_k[env_ids]
+        elif self.cfg.precise_assembly.start_state_sequential:
             k = (int(self.cfg.precise_assembly.start_state_offset) + env_ids.long()) % b["successes"].numel()
         else:
             k = torch.randint(0, b["successes"].numel(), (n,), device=self.device)

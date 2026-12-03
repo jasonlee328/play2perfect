@@ -31,6 +31,7 @@ def main():
     p.add_argument("--max-height-mm", type=float, default=None)
     p.add_argument("--max-lateral-mm", type=float, default=3.0)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--block-id", type=int, default=50)
     p.add_argument("--max-steps", type=int, default=1500)
     AppLauncher.add_app_launcher_args(p)
     args, hydra_args = p.parse_known_args()
@@ -59,12 +60,12 @@ def main():
                           agent_key="rl_games_sapg_cfg_entry_point",
                           checkpoint_path=args.teacher_checkpoint, num_envs=N,
                           rl_device="cuda:0", env_info=teacher_env_info(wrapped))
-        teacher.pin_block_id(50.0)
+        teacher.pin_block_id(float(args.block_id))
         torch.manual_seed(args.seed)
 
         obs, _ = env.reset()
         keys = ["joint_pos", "joint_vel", "cur_targets", "prev_targets", "peg_pos_h", "peg_quat_h",
-                "peg_linvel_h", "peg_angvel_h", "successes", "lifted", "object_init_z", "hole_pos", "step"]
+                "peg_linvel_h", "peg_angvel_h", "successes", "lifted", "object_init_z", "hole_pos", "hole_yaw", "step"]
         bank = {k: [] for k in keys}
         taken = torch.zeros(N, dtype=torch.bool, device=u.device)   # captured or first episode over
         seat = u._insert_pos_rel[-1]                                  # final waypoint, hole frame
@@ -96,6 +97,7 @@ def main():
                     "peg_angvel_h": quat_apply_inverse(hq, od.root_ang_vel_w[ids]),
                     "successes": u._successes[ids], "lifted": u._lifted_object[ids],
                     "object_init_z": u._object_init_z[ids], "hole_pos": u.hole_pos[ids],
+                    "hole_yaw": 2.0 * torch.atan2(hq[:, 3], hq[:, 0]),
                     "step": torch.full((ids.numel(),), step, device=u.device),
                 }
                 for k in keys:

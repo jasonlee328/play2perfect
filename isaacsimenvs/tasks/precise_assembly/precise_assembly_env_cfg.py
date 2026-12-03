@@ -204,6 +204,10 @@ class PreciseAssemblyCfg:
     # starts from the same state.
     start_state_sequential: bool = False
     start_state_offset: int = 0
+    # Non-jointed problems with a bank that stores hole_pos + hole_yaw (rad): each reset draws a bank entry first and
+    # puts the hole at that entry's recorded pose, so a bank recorded over a random hole layout (x/y/yaw ranges) stays
+    # consistent with its absolute robot joints (A33 tight_insertion pre-insert bank). Use table_reset_z_range=0.
+    start_state_hole_per_entry: bool = False
 
     # Object / distractor rigid bodies: PhysX position iterations (4 = unchanged) and, when not None, the collision
     # rest offset (m, may be negative) of the object, distractor and receptive shapes (None: play scene_utils
