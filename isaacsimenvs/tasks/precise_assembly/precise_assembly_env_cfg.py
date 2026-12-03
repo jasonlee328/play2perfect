@@ -203,6 +203,9 @@ class PreciseAssemblyCfg:
     # Eval: pick bank entry (start_state_offset + env_id) % bank size instead of a random one, so trial i always
     # starts from the same state.
     start_state_sequential: bool = False
+    # Jointed problems with a bank that stores hole_pos + hole_yaw (rad): env i takes its lifetime fixture pose from
+    # bank pose group (i % G) (groups = distinct recorded poses) and resets sample only that group's entries (A12 wide slot).
+    start_state_hole_from_bank: bool = False
     start_state_offset: int = 0
 
     # Object / distractor rigid bodies: PhysX position iterations (4 = unchanged) and, when not None, the collision

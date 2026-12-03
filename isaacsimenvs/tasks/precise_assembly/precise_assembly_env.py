@@ -371,6 +371,21 @@ class PreciseAssemblyEnv(PlayEnv):
                                             np.full(n_env, hz)], -1)
             yr = float(pih_cfg.hole_yaw_range_deg)
             self._joint_hole_yaw_np = np.deg2rad(float(pih_cfg.hole_yaw_center_deg) + rng.uniform(-yr, yr, n_env))
+            if bool(getattr(pih_cfg, "start_state_hole_from_bank", False)) and pih_cfg.start_state_file:
+                d = np.load(pih_cfg.start_state_file)
+                hp = np.asarray(d["hole_pos"], dtype=np.float64); hy = np.asarray(d["hole_yaw"], dtype=np.float64)
+                key = np.round(np.concatenate([hp[:, :2] * 1e4, hy[:, None] * 1e3], 1)).astype(np.int64)
+                _, grp = np.unique(key, axis=0, return_inverse=True)
+                grp = grp.reshape(-1); G = int(grp.max()) + 1
+                first = np.array([np.flatnonzero(grp == g)[0] for g in range(G)])
+                env_g = np.arange(n_env) % G
+                self._joint_hole_np[:, :2] = hp[first[env_g], :2]
+                self._joint_hole_yaw_np = hy[first[env_g]]
+                self._bank_group_of_entry = grp
+                self._bank_env_group = env_g
+                print(f"[PreciseAssemblyEnv] fixture poses from start bank: {G} pose groups, {len(grp)} entries; "
+                      f"x {hp[:,0].min():.3f}..{hp[:,0].max():.3f} y {hp[:,1].min():.3f}..{hp[:,1].max():.3f} "
+                      f"yaw {np.rad2deg(hy.min()):.1f}..{np.rad2deg(hy.max()):.1f} deg", flush=True)
             if float(cfg.reset.table_reset_z_range) != 0.0:
                 print("[PreciseAssemblyEnv] WARNING: jointed problem with table_reset_z_range != 0: the fixture keeps "
                       "its spawn height (use env.reset.table_reset_z_range=0.0)", flush=True)
@@ -766,7 +781,22 @@ class PreciseAssemblyEnv(PlayEnv):
                       "layout matches (use the layout it was recorded on)", flush=True)
         b = self._start_bank
         n = env_ids.numel()
-        if self.cfg.precise_assembly.start_state_sequential:
+        if getattr(self, "_bank_group_of_entry", None) is not None:
+            if not hasattr(self, "_bank_members"):
+                import numpy as np
+                g = self._bank_group_of_entry
+                G = int(g.max()) + 1
+                L = max(int((g == j).sum()) for j in range(G))
+                mem = np.full((G, L), -1, dtype=np.int64); cnt = np.zeros(G, dtype=np.int64)
+                for j in range(G):
+                    ix = np.flatnonzero(g == j); mem[j, :len(ix)] = ix; cnt[j] = len(ix)
+                self._bank_members = torch.as_tensor(mem, device=self.device)
+                self._bank_counts = torch.as_tensor(cnt, device=self.device)
+                self._bank_env_group_t = torch.as_tensor(self._bank_env_group, device=self.device)
+            eg = self._bank_env_group_t[env_ids]
+            r = (torch.rand(n, device=self.device) * self._bank_counts[eg]).long()
+            k = self._bank_members[eg, r]
+        elif self.cfg.precise_assembly.start_state_sequential:
             k = (int(self.cfg.precise_assembly.start_state_offset) + env_ids.long()) % b["successes"].numel()
         else:
             k = torch.randint(0, b["successes"].numel(), (n,), device=self.device)
