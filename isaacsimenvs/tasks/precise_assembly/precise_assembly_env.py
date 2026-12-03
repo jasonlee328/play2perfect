@@ -374,6 +374,9 @@ class PreciseAssemblyEnv(PlayEnv):
             if bool(getattr(pih_cfg, "start_state_hole_from_bank", False)) and pih_cfg.start_state_file:
                 d = np.load(pih_cfg.start_state_file)
                 hp = np.asarray(d["hole_pos"], dtype=np.float64); hy = np.asarray(d["hole_yaw"], dtype=np.float64)
+                # same angle branch as hole_yaw_center_deg (q and -q are one rotation, but the policy reads raw quats)
+                c = np.deg2rad(float(pih_cfg.hole_yaw_center_deg))
+                hy = c + (hy - c + np.pi) % (2 * np.pi) - np.pi
                 key = np.round(np.concatenate([hp[:, :2] * 1e4, hy[:, None] * 1e3], 1)).astype(np.int64)
                 _, grp = np.unique(key, axis=0, return_inverse=True)
                 grp = grp.reshape(-1); G = int(grp.max()) + 1
