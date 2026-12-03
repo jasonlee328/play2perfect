@@ -279,6 +279,40 @@ def reset(env, env_ids: torch.Tensor) -> None:
                 miss = miss & ~take
                 if not bool(miss.any()):
                     break
+    if bool(getattr(c, "collect_pile_from_bin", False)):
+        # A18 12-03 (Table II anti-overfit): move the whole pile rigidly by the bin's offset from a reference pose
+        # (bin xy - ref xy, bin yaw - ref yaw; the bin is parked off the work area in scoop mode), so hole_x/y_range and
+        # hole_yaw_range_deg set the pile's spread and stu2's layout pad widens it. Rotation about the active knives'
+        # centroid. If the moved pile would touch the start-pose hand, try 0.75 / 0.5 / 0.25 / 0 of the offset.
+        rx, ry, ryaw = (float(v) for v in c.collect_pile_bin_ref)
+        dxy = bin_c - torch.tensor([rx, ry], device=dev)
+        dyaw = torch.atan2(torch.sin(bin_yaw - math.radians(ryaw)), torch.cos(bin_yaw - math.radians(ryaw)))
+        af = placed.float()
+        cen = (placed_c * af[..., None]).sum(1) / af.sum(1).clamp(min=1.0)[:, None]          # (n, 2)
+        hp = st["hand_pts0"][env_ids]
+        low = hp[..., 2] < (env._table_z_per_env[env_ids] + TABLE_HALF_HEIGHT + 0.10).unsqueeze(1)
+        done = torch.zeros(n, dtype=torch.bool, device=dev)
+        new_c, new_y = placed_c.clone(), placed_y.clone()
+        for sc in (1.0, 0.75, 0.5, 0.25, 0.0):
+            a = dyaw * sc
+            ca, sa = torch.cos(a)[:, None], torch.sin(a)[:, None]
+            rel = placed_c - cen[:, None]
+            cc2 = torch.stack([cen[:, None, 0] + ca * rel[..., 0] - sa * rel[..., 1],
+                               cen[:, None, 1] + sa * rel[..., 0] + ca * rel[..., 1]], -1) + sc * dxy[:, None]
+            yy2 = placed_y + a[:, None]
+            bad = torch.zeros(n, dtype=torch.bool, device=dev)
+            for k in range(K):
+                d = hp[:, None, :, :2] - cc2[:, k:k + 1, None, :]                          # (n, 1, H, 2)
+                cy_, sy_ = torch.cos(yy2[:, k:k + 1])[..., None], torch.sin(yy2[:, k:k + 1])[..., None]
+                lx = (d[..., 0] * cy_ + d[..., 1] * sy_).abs(); ly = (-d[..., 0] * sy_ + d[..., 1] * cy_).abs()
+                h0 = st["half"][k]
+                ins = ((lx <= h0[0]) & (ly <= h0[1]) & low[:, None, :]).any(-1)[:, 0]
+                bad |= ins & placed[:, k]
+            take = ~done & (~bad | (sc == 0.0))
+            new_c = torch.where(take[:, None, None], cc2, new_c)
+            new_y = torch.where(take[:, None], yy2, new_y)
+            done |= take
+        placed_c, placed_y = new_c, new_y
     active = placed                        # a slot that found no free spot is parked (slot 0 always placed)
     st["active"][env_ids] = active
     st["n_active"][env_ids] = active.sum(1)

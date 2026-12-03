@@ -228,6 +228,8 @@ class PreciseAssemblyCfg:
     collect_time_penalty_after: int = 300
     collect_grid_jitter: list = (0.006, 0.008, 3.0)  # per-cell jitter: x m, y m, yaw deg (yaw around collect_yaw_center_deg)
     collect_hand_clear_m: float = 0.0               # > 0: no utensil footprint within this of a hand link (start pose, < 10 cm up)
+    collect_pile_from_bin: bool = False             # A18 12-03: shift + rotate the whole pile by the bin's offset from collect_pile_bin_ref
+    collect_pile_bin_ref: list = (0.55, 0.1, 90.0)  # reference bin pose (x m, y m, yaw deg) = zero pile offset
     collect_bin_margin_m: float = 0.03
     collect_drop_m: float = 0.0005
     collect_obs_slots: int = 8                      # collect_obs is padded to this many slots (same obs for all problems)
