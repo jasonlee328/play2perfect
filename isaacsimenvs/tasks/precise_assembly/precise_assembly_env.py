@@ -418,9 +418,13 @@ class PreciseAssemblyEnv(PlayEnv):
             self._joint_hole_np = np.stack([rng.uniform(*[float(v) for v in pih_cfg.hole_x_range], n_env),
                                             rng.uniform(*[float(v) for v in pih_cfg.hole_y_range], n_env),
                                             np.full(n_env, hz)], -1)
-            if float(cfg.reset.table_reset_z_range) != 0.0 or float(pih_cfg.hole_yaw_range_deg) != 0.0:
-                print("[PreciseAssemblyEnv] WARNING: jointed problem with table_reset_z_range / hole_yaw_range_deg "
-                      "!= 0: the fixture keeps its spawn pose (use env.reset.table_reset_z_range=0.0)", flush=True)
+            # per-env fixture yaw for the env's lifetime (drawn after the positions, so positions are unchanged);
+            # the joints are built in the rotated spawn pose (scene_utils._create_fixture_joints)
+            yr = float(pih_cfg.hole_yaw_range_deg)
+            self._joint_hole_yaw_np = (rng.uniform(-yr, yr, n_env) * np.pi / 180.0) if yr > 0.0 else None
+            if float(cfg.reset.table_reset_z_range) != 0.0:
+                print("[PreciseAssemblyEnv] WARNING: jointed problem with table_reset_z_range != 0: the fixture keeps "
+                      "its spawn pose (use env.reset.table_reset_z_range=0.0)", flush=True)
         self._unlock_deg_np = None
         if pih_cfg.unlock_angle_range_deg or pih_cfg.unlock_angle_values_deg:
             import numpy as np
@@ -526,7 +530,13 @@ class PreciseAssemblyEnv(PlayEnv):
             self.hole_pos[rg_ids, 2] = -1.0
 
         yaw_range_deg = float(pih_cfg.hole_yaw_range_deg) if self._joint_hole_np is None else 0.0
-        if yaw_range_deg > 0.0:
+        jyaw = getattr(self, "_joint_hole_yaw_np", None)
+        if self._joint_hole_np is not None and jyaw is not None:  # jointed: the env's fixed spawn yaw
+            if not hasattr(self, "_joint_hole_yaw_t"):
+                self._joint_hole_yaw_t = torch.as_tensor(jyaw, device=self.device, dtype=torch.float32)
+            z_axis = torch.tensor([0.0, 0.0, 1.0], device=self.device, dtype=torch.float32).expand(n, -1)
+            hole_quat = quat_from_angle_axis(self._joint_hole_yaw_t[env_ids], z_axis)
+        elif yaw_range_deg > 0.0:
             yaw = (
                 torch.rand(n, device=self.device) * 2.0 - 1.0
             ) * yaw_range_deg * (math.pi / 180.0)

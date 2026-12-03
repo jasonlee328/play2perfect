@@ -99,14 +99,21 @@ def _create_fixture_joints(env) -> None:
     # (env._joint_hole_np, rel. to the env origin) and the prims start there: fixture + jointed body at their reset
     # poses before PhysX parses the joints.
     hole_np = getattr(env, "_joint_hole_np", None)
+    yaw_np = getattr(env, "_joint_hole_yaw_np", None)
     if hole_np is not None:
         for i in range(env.num_envs):
-            set_local_pose(f"/World/envs/env_{i}/Hole", hole_np[i], (1.0, 0.0, 0.0, 0.0))
+            yaw = float(yaw_np[i]) if yaw_np is not None else 0.0
+            qh = Gf.Quatd(math.cos(yaw / 2), Gf.Vec3d(0.0, 0.0, math.sin(yaw / 2)))   # fixture yaw about +z
+            rh = Gf.Rotation(qh)
+            set_local_pose(f"/World/envs/env_{i}/Hole", hole_np[i],
+                           (qh.GetReal(), *qh.GetImaginary()))
             for j in joints:
                 pose = env._joint_reset_pose_rel(j)
                 root = "Object" if j.body == "object" else f"Distractor{int(j.body[10:])}"
-                set_local_pose(f"/World/envs/env_{i}/{root}", np.asarray(pose[:3]) + hole_np[i],
-                               (pose[6], pose[3], pose[4], pose[5]))
+                p = rh.TransformDir(Gf.Vec3d(*[float(v) for v in pose[:3]]))
+                q = qh * Gf.Quatd(float(pose[6]), Gf.Vec3d(float(pose[3]), float(pose[4]), float(pose[5])))
+                set_local_pose(f"/World/envs/env_{i}/{root}", np.asarray(p) + hole_np[i],
+                               (q.GetReal(), *q.GetImaginary()))
     for k, j in enumerate(joints):
         pose = env._joint_reset_pose_rel(j)
         p_b = Gf.Vec3d(*pose[:3]); q_b = Gf.Quatd(pose[6], Gf.Vec3d(*pose[3:6]))
