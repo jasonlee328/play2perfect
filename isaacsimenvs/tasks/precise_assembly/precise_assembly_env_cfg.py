@@ -147,6 +147,9 @@ class PreciseAssemblyCfg:
     # Eval: pick bank entry (start_state_offset + env_id) % bank size instead of a random one, so trial i always
     # starts from the same state.
     start_state_sequential: bool = False
+    # Bank stores hole_pos + hole_quat: each reset puts the fixture at the drawn entry's recorded pose (instead of
+    # raising when the sampled fixture pose differs), so a bank recorded over a randomized layout keeps that layout.
+    start_state_hole_from_bank: bool = False
     start_state_offset: int = 0
     # Hidden unlock angle (ContactBench doorknob, cb_doorknob_unlock): non-empty = every env gets its own unlock angle
     # theta (deg; uniform in [lo, hi], or unlock_angle_values_deg[i % K] when that is set), fixed for the env's

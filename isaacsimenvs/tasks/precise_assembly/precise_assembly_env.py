@@ -1418,6 +1418,8 @@ class PreciseAssemblyEnv(PlayEnv):
             # Robot joints are absolute, so the bank only fits the hole layout it was recorded on.
             self._start_bank_hole_pos = (torch.as_tensor(d["hole_pos"], device=self.device).float()
                                          if "hole_pos" in d.files else None)
+            self._start_bank_hole_quat = (torch.as_tensor(d["hole_quat"], device=self.device).float()
+                                          if "hole_quat" in d.files else None)
             if self._start_bank_hole_pos is None:
                 print("[PreciseAssemblyEnv] start-state bank has no hole_pos; can't check the hole "
                       "layout matches (use the layout it was recorded on)", flush=True)
@@ -1427,7 +1429,15 @@ class PreciseAssemblyEnv(PlayEnv):
             k = (int(self.cfg.precise_assembly.start_state_offset) + env_ids.long()) % b["successes"].numel()
         else:
             k = torch.randint(0, b["successes"].numel(), (n,), device=self.device)
-        if self._start_bank_hole_pos is not None:
+        if self.cfg.precise_assembly.start_state_hole_from_bank:
+            if self._start_bank_hole_pos is None or self._start_bank_hole_quat is None:
+                raise RuntimeError("start_state_hole_from_bank needs a bank with hole_pos and hole_quat")
+            self.hole_pos[env_ids] = self._start_bank_hole_pos[k]
+            self.hole_quat_wxyz[env_ids] = self._start_bank_hole_quat[k]
+            self.hole.write_root_pose_to_sim(torch.cat([self.hole_pos[env_ids] + self.scene.env_origins[env_ids],
+                                                        self.hole_quat_wxyz[env_ids]], -1), env_ids=env_ids)
+            self.hole.write_root_velocity_to_sim(torch.zeros(n, 6, device=self.device), env_ids=env_ids)
+        elif self._start_bank_hole_pos is not None:
             err = (self._start_bank_hole_pos[k] - self.hole_pos[env_ids]).norm(dim=-1).max().item()
             if err > 0.005:
                 raise RuntimeError(f"start-state bank was recorded with the hole {err * 1000:.1f} mm away from "
