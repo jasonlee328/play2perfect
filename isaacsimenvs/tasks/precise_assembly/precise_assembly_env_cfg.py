@@ -48,6 +48,8 @@ class PreciseAssemblyCfg:
     # derived insertion goals. Range is symmetric: yaw ~ U(-range, +range).
     # Default 0.0 keeps legacy behavior (identity hole quat).
     hole_yaw_range_deg: float = 0.0
+    # jointed problems: give each env's fixed fixture pose a fixed yaw U(+-hole_yaw_range_deg) (spawn + every reset)
+    joint_fixture_yaw: bool = False
 
     goal_xy_obs_noise: float = 0.002
     # Per-episode yaw obs noise about world +Z applied to the observed goal

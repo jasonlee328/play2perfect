@@ -396,7 +396,13 @@ class PreciseAssemblyEnv(PlayEnv):
             self._joint_hole_np = np.stack([rng.uniform(*[float(v) for v in pih_cfg.hole_x_range], n_env),
                                             rng.uniform(*[float(v) for v in pih_cfg.hole_y_range], n_env),
                                             np.full(n_env, hz)], -1)
-            if float(cfg.reset.table_reset_z_range) != 0.0 or float(pih_cfg.hole_yaw_range_deg) != 0.0:
+            self._joint_yaw_np = None
+            if bool(pih_cfg.joint_fixture_yaw) and float(pih_cfg.hole_yaw_range_deg) > 0.0:
+                ymax = float(pih_cfg.hole_yaw_range_deg) * np.pi / 180.0
+                self._joint_yaw_np = np.random.default_rng(int(pih_cfg.unlock_seed) + 2).uniform(-ymax, ymax, n_env)
+                print(f"[PreciseAssemblyEnv] joint_fixture_yaw: per-env fixed fixture yaw U(+-{pih_cfg.hole_yaw_range_deg} deg)",
+                      flush=True)
+            elif float(cfg.reset.table_reset_z_range) != 0.0 or float(pih_cfg.hole_yaw_range_deg) != 0.0:
                 print("[PreciseAssemblyEnv] WARNING: jointed problem with table_reset_z_range / hole_yaw_range_deg "
                       "!= 0: the fixture keeps its spawn pose (use env.reset.table_reset_z_range=0.0)", flush=True)
         self._button_slot_np = None
@@ -523,7 +529,12 @@ class PreciseAssemblyEnv(PlayEnv):
             self.hole_pos[rg_ids, 2] = -1.0
 
         yaw_range_deg = float(pih_cfg.hole_yaw_range_deg) if self._joint_hole_np is None else 0.0
-        if yaw_range_deg > 0.0:
+        if getattr(self, "_joint_yaw_np", None) is not None:  # jointed: the env's fixed yaw
+            if not hasattr(self, "_joint_yaw_t"):
+                self._joint_yaw_t = torch.as_tensor(self._joint_yaw_np, device=self.device, dtype=torch.float32)
+            z_axis = torch.tensor([0.0, 0.0, 1.0], device=self.device, dtype=torch.float32).expand(n, -1)
+            hole_quat = quat_from_angle_axis(self._joint_yaw_t[env_ids], z_axis)
+        elif yaw_range_deg > 0.0:
             yaw = (
                 torch.rand(n, device=self.device) * 2.0 - 1.0
             ) * yaw_range_deg * (math.pi / 180.0)
