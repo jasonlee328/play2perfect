@@ -148,6 +148,9 @@ class PreciseAssemblyCfg:
     # starts from the same state.
     start_state_sequential: bool = False
     start_state_offset: int = 0
+    # A34 (12-03): take the fixture pose (hole_pos + hole_quat) from the bank entry instead of requiring the env's
+    # random hole to match it (non-jointed fixtures; the bank must store hole_quat_wxyz).
+    start_state_hole_from_bank: bool = False
     # Hidden unlock angle (ContactBench doorknob, cb_doorknob_unlock): non-empty = every env gets its own unlock angle
     # theta (deg; uniform in [lo, hi], or unlock_angle_values_deg[i % K] when that is set), fixed for the env's
     # lifetime (PhysX joint limits are set when the scene is built), never observed. Joint unlock_joint's end stop
