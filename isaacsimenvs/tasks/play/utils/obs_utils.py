@@ -283,6 +283,15 @@ def build_observations(env) -> dict[str, torch.Tensor]:
         # A15 keypad: the actor sees a virtual key at the pad centre (+ its goal), never which slot is the target
         noisy_obj_pos, noisy_obj_rot, v_goal_pos, v_goal_rot = env._button_virtual_pose()
         noisy_obj_vel = torch.zeros_like(obj_vel)
+    if bool(getattr(env.cfg, "precise_assembly", None) is not None
+            and getattr(env.cfg.precise_assembly, "bthread_mode", False)
+            and env.cfg.precise_assembly.bthread_hide_spin):
+        # A39 threaded bottle cap: a round cap's spin about the bottle axis is not visible to a camera
+        from isaacsimenvs.tasks.precise_assembly.bottle_thread import swing_only
+        ax = env._bthread().axis_w()
+        noisy_obj_rot = swing_only(noisy_obj_rot, ax)
+        w_ax = (noisy_obj_vel[:, 3:6] * ax).sum(-1, keepdim=True) * ax
+        noisy_obj_vel = torch.cat([noisy_obj_vel[:, :3], noisy_obj_vel[:, 3:6] - w_ax], dim=-1)
     noisy_obj_kp = _keypoints_world(noisy_obj_pos, noisy_obj_rot, kp_offsets)
 
     # Optional per-env yaw noise on the observed goal (world +Z about goal_pos).

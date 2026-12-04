@@ -477,6 +477,9 @@ class PreciseAssemblyEnv(PlayEnv):
             self.prev_episode_is_random_goal[env_ids] = self.is_random_goal_env[env_ids]
         super()._reset_idx(env_ids)
         self._reset_peg_episode(env_ids)
+        if getattr(self, "bthread", None) is not None:
+            self.bthread.reset(env_ids)
+            self.bthread.on_reset_flags(env_ids)
 
     def _reset_peg_episode(self, env_ids: torch.Tensor) -> None:
         n = env_ids.numel()
@@ -834,6 +837,8 @@ class PreciseAssemblyEnv(PlayEnv):
     def _pre_physics_step(self, actions: torch.Tensor) -> None:
         super()._pre_physics_step(actions)
         self._apply_joint_detents()
+        if self.cfg.precise_assembly.bthread_mode:
+            self._bthread().apply_probe_torque()
         self._update_latch()
 
     def _apply_action(self) -> None:
@@ -1783,10 +1788,18 @@ class PreciseAssemblyEnv(PlayEnv):
             return (tac.view(self.num_envs, 5, -1).amax(dim=-1) > 0).sum(dim=-1)
         return (self._curr_fingertip_distances < float(self.cfg.precise_assembly.latch_cbf_grasp_dist)).sum(dim=-1)
 
+    def _bthread(self):
+        if getattr(self, "bthread", None) is None:
+            from .bottle_thread import BottleThread
+            self.bthread = BottleThread(self)
+        return self.bthread
+
     def _get_dones(self) -> tuple[torch.Tensor, torch.Tensor]:
         update_tolerance_curriculum(self)
         prev_near_steps = self._near_goal_steps.clone()
         compute_intermediate_values(self)
+        if self.cfg.precise_assembly.bthread_mode:
+            self._bthread().update()
 
         pih_cfg = self.cfg.precise_assembly
         if getattr(self, "unlock_angle", None) is not None:
@@ -1961,8 +1974,14 @@ class PreciseAssemblyEnv(PlayEnv):
         if pih_cfg.button_mode and hasattr(self, "button_wrong"):
             wrong_key = self.button_wrong & ~max_successes
             self.extras["button_wrong_frac"] = self.button_wrong.float().mean()
+        loose = torch.zeros_like(fall)
+        if pih_cfg.bthread_mode:
+            # A39 real-thread bottle cap: success = the official holding probe passed (bottle_thread.py); goals only
+            # shape nothing (keypoint / goal rewards off in the recipe)
+            max_successes = self.bthread.success.clone()
+            loose = self.bthread.loose & ~max_successes
         terminated = (fall | max_successes | hand_far | dropped | retract_fail | disturbed | forced | overturned
-                      | false_stop | broken | wrong_key)
+                      | false_stop | broken | wrong_key | loose)
         truncated = self.episode_length_buf >= self.max_episode_length
         self._termination_reasons = {
             "fall": fall,
@@ -1976,6 +1995,7 @@ class PreciseAssemblyEnv(PlayEnv):
             "false_stop": false_stop,
             "broken": broken,
             "wrong_key": wrong_key,
+            "loose": loose,
             "timeout": truncated,
         }
         return terminated, truncated
@@ -2202,6 +2222,11 @@ class PreciseAssemblyEnv(PlayEnv):
 
         log_step_metrics(self)
         self._log_peg_metrics()
+        if pih_cfg.bthread_mode:
+            bt = self._bthread().rewards()
+            reward = reward + bt
+            self._reward_terms["bthread_rew"] = bt
+            self._reward_terms["total_reward"] = reward
         return reward
 
     def _log_peg_metrics(self) -> None:

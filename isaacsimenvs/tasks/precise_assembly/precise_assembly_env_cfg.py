@@ -206,6 +206,22 @@ class PreciseAssemblyCfg:
     # (a printed thread has 0.3 mm radial clearance; the official ContactBench sim uses a 0.3 mm contact gap).
     thread_contact_offset: float = -1.0
     thread_rest_offset: float = 0.0
+    # A39 real-thread bottle cap (bottle_thread.py): official task-19 success = seated + released + holding probe.
+    bthread_mode: bool = False
+    bthread_seat_tol_m: float = 0.0003
+    bthread_tilt_max_deg: float = 2.0
+    bthread_clear_dist: float = 0.05
+    bthread_clear_steps: int = 10
+    bthread_probe_Nm: float = 0.010
+    bthread_probe_steps: int = 60
+    bthread_probe_max_deg: float = 1.0
+    bthread_hide_spin: bool = True
+    bthread_phi_height_m: float = 0.012
+    bthread_descent_rew_scale: float = 500.0
+    bthread_seat_bonus: float = 200.0
+    bthread_release_rew: float = 0.0
+    bthread_success_bonus: float = 1000.0
+    bthread_loose_penalty: float = 0.0
     # Door latch (ContactBench doorknob with a real hinge, cb_doorlatch*): latch_door_joint >= 0 = that joint is the
     # door hinge. Distractor latch_keeper (kinematic, listed in kinematic_distractors) holds the door shut at its
     # problem pose while knob joint unlock_joint is below theta - unlock_tol_deg; once the knob reaches it the keeper
