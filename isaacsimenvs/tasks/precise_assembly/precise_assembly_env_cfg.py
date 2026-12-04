@@ -220,6 +220,7 @@ class PreciseAssemblyCfg:
     bthread_descent_rew_scale: float = 500.0
     bthread_seat_bonus: float = 200.0
     bthread_release_rew: float = 0.0
+    bthread_retract_rew_scale: float = 0.0
     bthread_success_bonus: float = 1000.0
     bthread_loose_penalty: float = 0.0
     # Door latch (ContactBench doorknob with a real hinge, cb_doorlatch*): latch_door_joint >= 0 = that joint is the

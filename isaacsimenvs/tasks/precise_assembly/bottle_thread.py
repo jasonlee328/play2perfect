@@ -177,6 +177,14 @@ class BottleThread:
         r = r + float(c.bthread_seat_bonus) * self.just_seated.float()
         # released while seated: potential on the clear counter (pays the move away, not hovering)
         r = r + float(c.bthread_release_rew) * (self.seated & (self.clear_cnt == 1)).float()
+        # retract potential while the cap is seated: pays moving the fingertips away (up to the clear distance)
+        if float(c.bthread_retract_rew_scale) > 0:
+            dmin = self.env._curr_fingertip_dist_center.min(dim=-1).values
+            psi = (dmin / float(c.bthread_clear_dist)).clamp(max=1.0) * self.seated.float()
+            if not hasattr(self, "_psi_prev"):
+                self._psi_prev = psi.clone()
+            r = r + float(c.bthread_retract_rew_scale) * (psi - self._psi_prev)
+            self._psi_prev = psi.clone()
         r = r + float(c.bthread_success_bonus) * self._new_success()
         r = r - float(c.bthread_loose_penalty) * self._new_loose()
         return r
@@ -200,3 +208,5 @@ class BottleThread:
             self._succ_prev[env_ids] = False
         if hasattr(self, "_loose_prev"):
             self._loose_prev[env_ids] = False
+        if hasattr(self, "_psi_prev"):
+            self._psi_prev[env_ids] = 0.0
