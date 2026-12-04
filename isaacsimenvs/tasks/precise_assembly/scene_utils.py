@@ -29,6 +29,14 @@ from isaacsimenvs.tasks.play.utils.scene_utils import (
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
+def _thread_offsets(env) -> dict:
+    """Object + hole collision offsets (precise_assembly.thread_contact_offset > 0; else the global default)."""
+    pa = env.cfg.precise_assembly
+    if float(pa.thread_contact_offset) <= 0.0:
+        return {}
+    return dict(contact_offset=float(pa.thread_contact_offset), rest_offset=float(pa.thread_rest_offset))
+
+
 def _asset_path(path: str | Path) -> str:
     asset_path = Path(path)
     if not asset_path.is_absolute():
@@ -220,11 +228,12 @@ def setup_scene(env) -> None:
             props=dict(
                 kinematic_enabled=False,
                 disable_gravity=False,
-                max_depenetration_velocity=1000.0,
+                max_depenetration_velocity=float(env.cfg.precise_assembly.object_max_depenetration_velocity),
                 rb_solver_position_iterations=int(env.cfg.precise_assembly.object_position_iterations) or 4,
                 rb_solver_velocity_iterations=0,
                 articulation_enabled=False,
             ),
+            **_thread_offsets(env),
         ))
         goalviz_usd_paths.append(_bake_usd(
             object_raw_usd,
@@ -250,6 +259,7 @@ def setup_scene(env) -> None:
                 rb_solver_position_iterations=4,
                 rb_solver_velocity_iterations=0,
             ),
+            **_thread_offsets(env),
         ))
 
     distractor_usd_paths = []

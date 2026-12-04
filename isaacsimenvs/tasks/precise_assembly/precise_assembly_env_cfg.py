@@ -200,6 +200,12 @@ class PreciseAssemblyCfg:
     # PhysX position iterations of the object body (0 = 4, the default). A jointed knob's end stop is soft under the
     # hand's grip at 4 (the screw teacher pushed it 3-7 deg past the limit).
     object_position_iterations: int = 0
+    # Free object max depenetration velocity (m/s; IsaacLab default 1000 launches a slightly interpenetrating body).
+    object_max_depenetration_velocity: float = 1000.0
+    # > 0: contact / rest offset (m) of the object's and the hole's collision shapes instead of the global 2 mm / 0
+    # (a printed thread has 0.3 mm radial clearance; the official ContactBench sim uses a 0.3 mm contact gap).
+    thread_contact_offset: float = -1.0
+    thread_rest_offset: float = 0.0
     # Door latch (ContactBench doorknob with a real hinge, cb_doorlatch*): latch_door_joint >= 0 = that joint is the
     # door hinge. Distractor latch_keeper (kinematic, listed in kinematic_distractors) holds the door shut at its
     # problem pose while knob joint unlock_joint is below theta - unlock_tol_deg; once the knob reaches it the keeper

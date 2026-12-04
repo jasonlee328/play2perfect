@@ -775,6 +775,116 @@
     0.325
    ],
    "collision": "convex 2"
+  },
+  "bthread2cap_r20": {
+   "src": "for_printing/bottles/bottle_2/cap_2_2_rev.stl",
+   "extents_mm": [
+    46.2,
+    46.19,
+    13.0
+   ],
+   "mass_g": 3.471,
+   "com_src_mm": [
+    -0.009,
+    -0.0,
+    7.971
+   ],
+   "object_scale": [
+    1.155,
+    1.1548,
+    0.3251
+   ],
+   "collision": "sdf 512",
+   "revs": 2.0,
+   "lead_mm": 4.665
+  },
+  "bthread2cap_r25": {
+   "src": "for_printing/bottles/bottle_2/cap_2_2.5_rev.stl",
+   "extents_mm": [
+    46.2,
+    46.19,
+    13.0
+   ],
+   "mass_g": 3.523,
+   "com_src_mm": [
+    0.0,
+    0.193,
+    7.922
+   ],
+   "object_scale": [
+    1.155,
+    1.1548,
+    0.3251
+   ],
+   "collision": "sdf 512",
+   "revs": 2.5,
+   "lead_mm": 3.75
+  },
+  "bthread2cap_r30": {
+   "src": "for_printing/bottles/bottle_2/cap_2_3_rev.stl",
+   "extents_mm": [
+    46.2,
+    46.19,
+    13.0
+   ],
+   "mass_g": 3.571,
+   "com_src_mm": [
+    -0.008,
+    0.0,
+    7.879
+   ],
+   "object_scale": [
+    1.155,
+    1.1548,
+    0.3251
+   ],
+   "collision": "sdf 512",
+   "revs": 3.0,
+   "lead_mm": 3.13
+  },
+  "bthread2cap_r35": {
+   "src": "for_printing/bottles/bottle_2/cap_2_3.5_rev.stl",
+   "extents_mm": [
+    46.2,
+    46.19,
+    13.0
+   ],
+   "mass_g": 3.622,
+   "com_src_mm": [
+    -0.0,
+    0.187,
+    7.833
+   ],
+   "object_scale": [
+    1.155,
+    1.1548,
+    0.3251
+   ],
+   "collision": "sdf 512",
+   "revs": 3.5,
+   "lead_mm": 2.68
+  },
+  "bthread2cap_r40": {
+   "src": "for_printing/bottles/bottle_2/cap_2_4_rev.stl",
+   "extents_mm": [
+    46.2,
+    46.19,
+    13.0
+   ],
+   "mass_g": 3.674,
+   "com_src_mm": [
+    -0.008,
+    0.0,
+    7.789
+   ],
+   "object_scale": [
+    1.155,
+    1.1548,
+    0.3251
+   ],
+   "collision": "sdf 512",
+   "revs": 4.0,
+   "lead_mm": 2.34
   }
  },
  "fixtures": {
@@ -1395,6 +1505,71 @@
      20.0
     ]
    }
+  },
+  "bthread2_r20": {
+   "src": "for_printing/bottles/bottle_2/bottle_2_2_rev.stl",
+   "extents_mm": [
+    60.0,
+    59.97,
+    106.71
+   ],
+   "neck_top_mm": 106.709,
+   "neck_cut_mm": 90.709,
+   "collision": "neck sdf 512 + body convex hull",
+   "revs": 2.0,
+   "lead_mm": 4.665
+  },
+  "bthread2_r25": {
+   "src": "for_printing/bottles/bottle_2/bottle_2_2.5_rev.stl",
+   "extents_mm": [
+    60.0,
+    59.97,
+    106.71
+   ],
+   "neck_top_mm": 106.709,
+   "neck_cut_mm": 90.709,
+   "collision": "neck sdf 512 + body convex hull",
+   "revs": 2.5,
+   "lead_mm": 3.75
+  },
+  "bthread2_r30": {
+   "src": "for_printing/bottles/bottle_2/bottle_2_3_rev.stl",
+   "extents_mm": [
+    60.0,
+    59.97,
+    106.71
+   ],
+   "neck_top_mm": 106.709,
+   "neck_cut_mm": 90.709,
+   "collision": "neck sdf 512 + body convex hull",
+   "revs": 3.0,
+   "lead_mm": 3.13
+  },
+  "bthread2_r35": {
+   "src": "for_printing/bottles/bottle_2/bottle_2_3.5_rev.stl",
+   "extents_mm": [
+    60.0,
+    59.97,
+    106.71
+   ],
+   "neck_top_mm": 106.709,
+   "neck_cut_mm": 90.709,
+   "collision": "neck sdf 512 + body convex hull",
+   "revs": 3.5,
+   "lead_mm": 2.68
+  },
+  "bthread2_r40": {
+   "src": "for_printing/bottles/bottle_2/bottle_2_4_rev.stl",
+   "extents_mm": [
+    60.0,
+    59.97,
+    106.71
+   ],
+   "neck_top_mm": 106.709,
+   "neck_cut_mm": 90.709,
+   "collision": "neck sdf 512 + body convex hull",
+   "revs": 4.0,
+   "lead_mm": 2.34
   }
  },
  "problems": {
@@ -12703,6 +12878,256 @@
     "target": "dot",
     "dead": null,
     "note": "A15 single key: success = travel >= actuate_m (button_mode credits by travel)."
+   }
+  },
+  "cb_bthread2_r20": {
+   "object": "bthread2cap_r20",
+   "fixture": "bthread2_r20",
+   "object_start_pose": [
+    -3.4423381489004536e-06,
+    -7.621029970365751e-06,
+    0.1151012006673106,
+    0.0,
+    0.0,
+    0.7129284278169685,
+    0.7012368050882851
+   ],
+   "waypoints": [
+    [
+     -3.4423381489004536e-06,
+     -7.621029970365751e-06,
+     0.1151012006673106,
+     0.0,
+     0.0,
+     0.7129284278169685,
+     0.7012368050882851
+    ],
+    [
+     -3.4423381489004536e-06,
+     -7.621029970365751e-06,
+     0.1041012006673106,
+     0.0,
+     0.0,
+     0.5442537540675009,
+     0.8389206465354351
+    ]
+   ],
+   "layout": {
+    "revs": 2.0,
+    "lead_mm": 4.665,
+    "export_overlap_mm": 0.5734,
+    "seated_pose_own": [
+     -6.381649989146124e-06,
+     -6.4715760742647065e-06,
+     0.1041938319285584,
+     0.0,
+     0.0,
+     0.37660944418863973,
+     0.9263721317850206
+    ],
+    "start_raise_mm": 11.0,
+    "start_yaw_deg": 25.0,
+    "note": "real printed thread, SDF; no joint. Waypoints shared (ref variant 30): use a position-only goal box."
+   }
+  },
+  "cb_bthread2_r25": {
+   "object": "bthread2cap_r25",
+   "fixture": "bthread2_r25",
+   "object_start_pose": [
+    -3.4423381489004536e-06,
+    -7.621029970365751e-06,
+    0.1151012006673106,
+    0.0,
+    0.0,
+    0.7129284278169685,
+    0.7012368050882851
+   ],
+   "waypoints": [
+    [
+     -3.4423381489004536e-06,
+     -7.621029970365751e-06,
+     0.1151012006673106,
+     0.0,
+     0.0,
+     0.7129284278169685,
+     0.7012368050882851
+    ],
+    [
+     -3.4423381489004536e-06,
+     -7.621029970365751e-06,
+     0.1041012006673106,
+     0.0,
+     0.0,
+     0.5442537540675009,
+     0.8389206465354351
+    ]
+   ],
+   "layout": {
+    "revs": 2.5,
+    "lead_mm": 3.75,
+    "export_overlap_mm": 0.5734,
+    "seated_pose_own": [
+     -0.00015770980081134667,
+     0.00011047777685666608,
+     0.10414474770942117,
+     0.0,
+     0.0,
+     0.46208968837865655,
+     0.8868331973342652
+    ],
+    "start_raise_mm": 11.0,
+    "start_yaw_deg": 25.0,
+    "note": "real printed thread, SDF; no joint. Waypoints shared (ref variant 30): use a position-only goal box."
+   }
+  },
+  "cb_bthread2_r30": {
+   "object": "bthread2cap_r30",
+   "fixture": "bthread2_r30",
+   "object_start_pose": [
+    -3.4423381489004536e-06,
+    -7.621029970365751e-06,
+    0.1151012006673106,
+    0.0,
+    0.0,
+    0.7129284278169685,
+    0.7012368050882851
+   ],
+   "waypoints": [
+    [
+     -3.4423381489004536e-06,
+     -7.621029970365751e-06,
+     0.1151012006673106,
+     0.0,
+     0.0,
+     0.7129284278169685,
+     0.7012368050882851
+    ],
+    [
+     -3.4423381489004536e-06,
+     -7.621029970365751e-06,
+     0.1041012006673106,
+     0.0,
+     0.0,
+     0.5442537540675009,
+     0.8389206465354351
+    ]
+   ],
+   "layout": {
+    "revs": 3.0,
+    "lead_mm": 3.13,
+    "export_overlap_mm": 0.5734,
+    "seated_pose_own": [
+     -3.4423381489004536e-06,
+     -7.621029970365751e-06,
+     0.1041012006673106,
+     0.0,
+     0.0,
+     0.5442537540675009,
+     0.8389206465354351
+    ],
+    "start_raise_mm": 11.0,
+    "start_yaw_deg": 25.0,
+    "note": "real printed thread, SDF; no joint. Waypoints shared (ref variant 30): use a position-only goal box."
+   }
+  },
+  "cb_bthread2_r35": {
+   "object": "bthread2cap_r35",
+   "fixture": "bthread2_r35",
+   "object_start_pose": [
+    -3.4423381489004536e-06,
+    -7.621029970365751e-06,
+    0.1151012006673106,
+    0.0,
+    0.0,
+    0.7129284278169685,
+    0.7012368050882851
+   ],
+   "waypoints": [
+    [
+     -3.4423381489004536e-06,
+     -7.621029970365751e-06,
+     0.1151012006673106,
+     0.0,
+     0.0,
+     0.7129284278169685,
+     0.7012368050882851
+    ],
+    [
+     -3.4423381489004536e-06,
+     -7.621029970365751e-06,
+     0.1041012006673106,
+     0.0,
+     0.0,
+     0.5442537540675009,
+     0.8389206465354351
+    ]
+   ],
+   "layout": {
+    "revs": 3.5,
+    "lead_mm": 2.68,
+    "export_overlap_mm": 0.5734,
+    "seated_pose_own": [
+     -0.0001818363248164041,
+     4.173636516476161e-05,
+     0.10405570362581497,
+     0.0,
+     0.0,
+     0.6226554290531932,
+     0.7824961448279372
+    ],
+    "start_raise_mm": 11.0,
+    "start_yaw_deg": 25.0,
+    "note": "real printed thread, SDF; no joint. Waypoints shared (ref variant 30): use a position-only goal box."
+   }
+  },
+  "cb_bthread2_r40": {
+   "object": "bthread2cap_r40",
+   "fixture": "bthread2_r40",
+   "object_start_pose": [
+    -3.4423381489004536e-06,
+    -7.621029970365751e-06,
+    0.1151012006673106,
+    0.0,
+    0.0,
+    0.7129284278169685,
+    0.7012368050882851
+   ],
+   "waypoints": [
+    [
+     -3.4423381489004536e-06,
+     -7.621029970365751e-06,
+     0.1151012006673106,
+     0.0,
+     0.0,
+     0.7129284278169685,
+     0.7012368050882851
+    ],
+    [
+     -3.4423381489004536e-06,
+     -7.621029970365751e-06,
+     0.1041012006673106,
+     0.0,
+     0.0,
+     0.5442537540675009,
+     0.8389206465354351
+    ]
+   ],
+   "layout": {
+    "revs": 4.0,
+    "lead_mm": 2.34,
+    "export_overlap_mm": 0.5736,
+    "seated_pose_own": [
+     -2.565335105513812e-07,
+     -8.262148790202334e-06,
+     0.10401162344872271,
+     0.0,
+     0.0,
+     0.6962302924278518,
+     0.7178184867400866
+    ],
+    "start_raise_mm": 11.0,
+    "start_yaw_deg": 25.0,
+    "note": "real printed thread, SDF; no joint. Waypoints shared (ref variant 30): use a position-only goal box."
    }
   }
  },

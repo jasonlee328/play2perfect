@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<!-- ContactBench bottle-2 threaded cap / bottle (real thread, SDF). FoundationTouch tools/contactbench/bottle_thread_tasks.py -->
+<robot name="cb_bthread2cap_r35">
+  <material name="c"><color rgba="0.55 0.55 0.58 1.0"/></material>
+  <link name="object">
+    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="bthread2cap_r35.obj" scale="1 1 1"/></geometry><material name="c"/></visual>
+    <collision><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="bthread2cap_r35.obj" scale="1 1 1"/></geometry><sdf resolution="512"/></collision>
+    <inertial><mass value="0.003622"/><origin xyz="0 0 0" rpy="0 0 0"/><inertia ixx="7.518319e-07" ixy="3.288936e-12" ixz="1.460248e-10" iyy="7.513191e-07" iyz="2.140069e-09" izz="1.386694e-06"/></inertial>
+  </link>
+</robot>

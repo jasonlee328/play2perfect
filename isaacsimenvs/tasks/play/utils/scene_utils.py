@@ -1428,6 +1428,8 @@ def _bake_usd(
     props: dict | None = None,
     apply_physx_articulation: bool = False,
     collision_enabled: bool | None = None,
+    contact_offset: float | None = None,
+    rest_offset: float | None = None,
 ) -> str:
     """Copy raw USD into bake_root/baked_subdir and pre-author physics props.
 
@@ -1489,8 +1491,8 @@ def _bake_usd(
             _set_usd_attr(prim, attr_name, val, vtypes[vtype_str])
         if prim.HasAPI(UsdPhysics.CollisionAPI):
             px = PhysxSchema.PhysxCollisionAPI(prim) or PhysxSchema.PhysxCollisionAPI.Apply(prim)
-            px.CreateContactOffsetAttr().Set(_CONTACT_OFFSET)
-            px.CreateRestOffsetAttr().Set(_REST_OFFSET)
+            px.CreateContactOffsetAttr().Set(_CONTACT_OFFSET if contact_offset is None else float(contact_offset))
+            px.CreateRestOffsetAttr().Set(_REST_OFFSET if rest_offset is None else float(rest_offset))
             if collision_enabled is not None:
                 ce = UsdPhysics.CollisionAPI(prim)
                 (ce.GetCollisionEnabledAttr() or ce.CreateCollisionEnabledAttr()).Set(
