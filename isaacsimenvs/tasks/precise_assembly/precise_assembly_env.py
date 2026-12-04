@@ -487,7 +487,7 @@ class PreciseAssemblyEnv(PlayEnv):
                 [1.0, 0.0, 0.0, 0.0], device=self.device, dtype=torch.float32
             ).unsqueeze(0).expand(n, -1).contiguous()
         if (pih_cfg.start_state_file and getattr(pih_cfg, "start_state_hole_from_bank", False)
-                and self._joint_hole_np is None):
+                and getattr(self, "_joint_hole_np", None) is None):
             k = self._sample_start_bank(env_ids)
             self._bank_k[env_ids] = k
             self.hole_pos[env_ids] = self._start_bank_hole_pos[k]
@@ -746,7 +746,7 @@ class PreciseAssemblyEnv(PlayEnv):
     def _apply_start_states(self, env_ids: torch.Tensor) -> None:
         """Overwrite robot + peg state with random entries of the start-state bank."""
         self._load_start_bank()
-        if getattr(self.cfg.precise_assembly, "start_state_hole_from_bank", False) and self._joint_hole_np is None:
+        if getattr(self.cfg.precise_assembly, "start_state_hole_from_bank", False) and getattr(self, "_joint_hole_np", None) is None:
             k = self._bank_k[env_ids]   # same entries as the hole pose set in _reset_idx
         else:
             k = self._sample_start_bank(env_ids)
