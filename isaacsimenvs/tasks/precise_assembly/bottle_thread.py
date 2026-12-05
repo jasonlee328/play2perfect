@@ -182,7 +182,12 @@ class BottleThread:
         self.phi_prev = phi.clone()
         r = r + float(c.bthread_seat_bonus) * self.just_seated.float()
         # released while seated: potential on the clear counter (pays the move away, not hovering)
-        r = r + float(c.bthread_release_rew) * (self.seated & (self.clear_cnt == 1)).float()
+        # paid ONCE per episode (re-touching and letting go again was farmed: tap-release cycles, probe never ran)
+        if not hasattr(self, "_rel_paid"):
+            self._rel_paid = torch.zeros_like(self.seated)
+        rel_new = self.seated & (self.clear_cnt == 1) & ~self._rel_paid
+        self._rel_paid |= rel_new
+        r = r + float(c.bthread_release_rew) * rel_new.float()
         # retract potential while the cap is seated: pays moving the fingertips away (up to the clear distance)
         if float(c.bthread_retract_rew_scale) > 0:
             dmin = self.env._curr_fingertip_dist_center.min(dim=-1).values
@@ -216,3 +221,5 @@ class BottleThread:
             self._loose_prev[env_ids] = False
         if hasattr(self, "_psi_prev"):
             self._psi_prev[env_ids] = 0.0
+        if hasattr(self, "_rel_paid"):
+            self._rel_paid[env_ids] = False
