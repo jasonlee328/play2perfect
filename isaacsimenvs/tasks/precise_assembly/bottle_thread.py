@@ -92,8 +92,11 @@ class BottleThread:
             t[env_ids] = False
         self.rot_loosen[env_ids] = 0.0
         self.probe_starts[env_ids] = 0.0
-        if self.phi_prev is not None:
-            self.phi_prev[env_ids] = self._phi()[env_ids]
+        # The new episode's pose is written AFTER this (start pose / start-state bank later in _reset_idx), so the
+        # potential is re-anchored on the first rewards() call instead of from the old episode's final pose.
+        if not hasattr(self, "_phi_stale"):
+            self._phi_stale = torch.zeros(self.env.num_envs, dtype=torch.bool, device=self.env.device)
+        self._phi_stale[env_ids] = True
 
     # ----------------------------------------------------------------------------------------------------------------
     def _rel_pose(self):
@@ -172,6 +175,9 @@ class BottleThread:
         phi = self._phi()
         if self.phi_prev is None:
             self.phi_prev = phi.clone()
+        if hasattr(self, "_phi_stale") and self._phi_stale.any():
+            self.phi_prev = torch.where(self._phi_stale, phi, self.phi_prev)
+            self._phi_stale[:] = False
         r = float(c.bthread_descent_rew_scale) * (phi - self.phi_prev)
         self.phi_prev = phi.clone()
         r = r + float(c.bthread_seat_bonus) * self.just_seated.float()
